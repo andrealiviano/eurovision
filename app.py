@@ -12,7 +12,7 @@ import charts
 import eurovision_core as ec
 from eurovision_core import COUNTRY_NAMES, FIRST_YEAR, SPLIT_YEAR
 
-# Tableau dashboard (section 5), published on Tableau Public.
+# Tableau dashboard (section 6), published on Tableau Public.
 TABLEAU_PAGE = ("https://public.tableau.com/app/profile/andrea.liviano.d.arcangelo/"
                 "viz/Eurovisionsfriendships/Dashboard1")
 TABLEAU_EMBED = ("https://public.tableau.com/views/Eurovisionsfriendships/Dashboard1"
@@ -56,6 +56,11 @@ def bloc_names(blocs, code_filter=None):
 
 clean = load_clean()
 LAST_YEAR = int(clean["year"].max())
+
+@st.cache_data
+def load_migrants():
+    return pd.read_csv(ec.MIGRANTS_FILE)
+
 
 @st.cache_data
 def load_tableau_pairs():
@@ -248,9 +253,60 @@ all_pairs = ec.pair_table(clean, "combined", FIRST_YEAR, LAST_YEAR, 5)
 close_share = (all_pairs["extra_points"].abs() < 2).mean()
 
 # ----------------------------------------------------------------------------
-# View 5 - Tableau map
+# View 5 - Migration
 # ----------------------------------------------------------------------------
-st.header("5. On the map")
+st.header("5. Do the public's votes follow migration?")
+st.markdown(
+    "The public plays favourites more than the juries. One possible reason: anyone with a phone can vote, "
+    "including people who moved from another country and vote for the place they come from. To check it we "
+    "add a second dataset, the United Nations *International Migrant Stock*: for every pair of countries, "
+    "how many people born in one live in the other. Every dot is a pair of countries. The further right, the "
+    "larger the community from the receiving country that lives in the giving country."
+)
+migrants = load_migrants()
+tele_mig = tele.merge(migrants, on=["from_id", "to_id"])
+jury_mig = jury.merge(migrants, on=["from_id", "to_id"])
+show(charts.draw_migration_scatter(tele_mig, jury_mig))
+
+# Group the pairs by the size of the migrant community (pd.cut makes the four groups).
+sizes = ["Under 1,000", "1,000 to 10,000", "10,000 to 100,000", "Over 100,000"]
+group = lambda d: pd.cut(d["migrants"], [0, 999, 9_999, 99_999, 10**9], labels=sizes)
+tele_size = tele_mig.groupby(group(tele_mig), observed=False)["extra_points"].mean()
+jury_size = jury_mig.groupby(group(jury_mig), observed=False)["extra_points"].mean()
+n_pairs = group(tele_mig).value_counts()
+st.markdown("**Average extra points from the public, by number of migrants** (in small: the jury)")
+for column, size in zip(st.columns(4), sizes):
+    column.metric(size, signed(tele_size[size]), f"jury {signed(jury_size[size])}", delta_color="off",
+                  delta_arrow="off", help=f"{n_pairs[size]} pairs of countries")
+corr_t = tele_mig["migrants"].corr(tele_mig["extra_points"], method="spearman")
+corr_j = jury_mig["migrants"].corr(jury_mig["extra_points"], method="spearman")
+ex = tele_mig.set_index(["from_id", "to_id"])
+ex_j = jury_mig.set_index(["from_id", "to_id"])
+st.markdown(
+    f"The public's extra points grow with every step, the jury's stay close to zero. The clearest case is "
+    f"**Italy and Albania**: {ex.loc[('it', 'al'), 'migrants']:,} people born in Albania live in Italy, and the "
+    f"Italian public gives Albania `{signed(ex.loc[('it', 'al'), 'extra_points'])}` extra points, while the "
+    f"Italian jury gives `{signed(ex_j.loc[('it', 'al'), 'extra_points'])}`. Same songs, same "
+    "years: only the voters change."
+)
+st.caption(
+    f"Based on {len(tele_mig):,} pairs of countries that met in at least 3 finals between {SPLIT_YEAR} and "
+    f"{LAST_YEAR} and have a number in the UN file. Rank correlation (Spearman) between migrants and extra points: "
+    f"{corr_t:.2f} for the public, {corr_j:.2f} for the jury (0 = no relation, 1 = perfect). "
+    "The horizontal axis is logarithmic: every step is ten times the one before. "
+    "**Limits.** This is a tendency, not a rule: migration explains part of the public's favouritism, not all "
+    "of it. The televote is anonymous, so we cannot see who votes: the data is consistent with migrants voting "
+    "for their country of birth, it does not prove it. The UN counts people by country of birth, so children of "
+    "migrants born abroad are not counted. Pairs with no number in the UN file are left out as unknown, not "
+    "zero: for example Albania-born people in Switzerland, where the public gives Albania "
+    "one of the largest bonuses in the data. The numbers are for 2020; using 2015 or 2024 gives the same result. "
+    "Source: United Nations, *International Migrant Stock 2024*; prepared in `02_migration_data.ipynb`."
+)
+
+# ----------------------------------------------------------------------------
+# View 6 - Tableau map
+# ----------------------------------------------------------------------------
+st.header("6. On the map")
 st.markdown(
     "The network and the matrix show *who* is connected, but not *where*. This Tableau dashboard puts the "
     "same extra points on a map of Europe: every country is coloured by the extra points it gives to the "
@@ -295,7 +351,10 @@ st.markdown(
 2. **The public plays favourites more than the juries.** Since {SPLIT_YEAR}, {strong_t} pairs get 4 or more
    extra points from the public against {strong_j} from the juries, and a country's public gives its three
    favourite partners `{signed(top3(tele))}` extra points on average, against `{signed(top3(jury))}` from its jury.
-3. **Most votes are still about the song.** Most cells of the matrix are pale: over the whole period,
+3. **The public's favouritism follows migration.** Where more than 100,000 people born in a country live
+   in another, the public of the second gives the first `{signed(tele_size["Over 100,000"])}` extra points on
+   average, against `{signed(jury_size["Over 100,000"])}` from its jury. Under 1,000 people, the bonus disappears.
+4. **Most votes are still about the song.** Most cells of the matrix are pale: over the whole period,
    {close_share:.0%} of the pairs are within 2 points of what everybody else gave. Friendship adds points
    on top of quality; it does not replace it.
 """
@@ -314,6 +373,10 @@ scraped from eurovisionworld.com. It covers the contests from 1956 to 2023.
 - from {SPLIT_YEAR} each country gives jury and public points separately, so the combined total is halved
   to stay on the same 0-12 scale as earlier years;
 - extra points = points given minus the average given to the same song by all other countries that year.
+
+**Migration data** (full code in `02_migration_data.ipynb`): United Nations, *International Migrant Stock 2024*,
+table by destination and origin, year 2020. A migrant is a person who lives in a country other than the one
+where they were born. Pairs with no number in the UN file are left out.
 
 **Limitations.**
 - Extra points show a pattern, not its cause: shared language, diaspora communities, similar musical taste

@@ -13,6 +13,8 @@ DATA_DIR = Path(__file__).parent / "data"
 RAW_FILE = DATA_DIR / "raw" / "votes.csv"
 CLEAN_FILE = DATA_DIR / "votes_clean.csv"
 TABLEAU_FILE = DATA_DIR / "tableau_pairs.csv"
+UN_FILE = DATA_DIR / "raw" / "un_migrant_stock_2024.xlsx"      # United Nations, see 02_migration_data.ipynb
+MIGRANTS_FILE = DATA_DIR / "migrants_2020.csv"
 
 FIRST_YEAR = 1975          # first contest with the "1-8, 10, 12 points" system
 SPLIT_YEAR = 2016          # first contest where jury and televote points are published separately

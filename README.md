@@ -48,6 +48,8 @@ To rebuild the clean data from the raw file, run all cells of `01_data_cleaning.
 4. **Jury against public** (Plotly scatter): every pair of countries, 2016-2023.
 5. **Tableau dashboard** (`Tableau eurovision.twbx`): a map of who gives extra points to a chosen
    country, with a top-10 bar chart; filters for receiving country, period and vote type.
+   Published on Tableau Public and embedded in the app (section 5):
+   https://public.tableau.com/app/profile/andrea.liviano.d.arcangelo/viz/Eurovisionsfriendships/Dashboard1
 
 Interactions: choose the period, choose whose votes (combined, jury, public), set the arrow
 threshold, set the minimum number of contests, change the resolution of the bloc detection,

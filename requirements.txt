@@ -4,6 +4,6 @@ matplotlib
 seaborn
 networkx
 plotly
-streamlit
+streamlit>=1.67
 scipy
 openpyxl

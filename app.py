@@ -1,14 +1,23 @@
 """Eurovision: do countries vote for the song, or for their friends?
 
-An explorable explanation for the Data Visualisation course (LUISS, 2026).
 Run with:  streamlit run app.py
 """
+from pathlib import Path
+from urllib.parse import quote, urlencode
+
 import pandas as pd
 import streamlit as st
 
 import charts
 import eurovision_core as ec
 from eurovision_core import COUNTRY_NAMES, FIRST_YEAR, SPLIT_YEAR
+
+# Tableau dashboard (section 5), published on Tableau Public.
+TABLEAU_PAGE = ("https://public.tableau.com/app/profile/andrea.liviano.d.arcangelo/"
+                "viz/Eurovisionsfriendships/Dashboard1")
+TABLEAU_EMBED = ("https://public.tableau.com/views/Eurovisionsfriendships/Dashboard1"
+                 "?:showVizHome=no&:embed=true&:tabs=no")
+TABLEAU_IMAGE = Path(__file__).parent / "images" / "tableau_dashboard.png"   # offline backup
 
 st.set_page_config(page_title="Eurovision: song or friends?", page_icon=":material/how_to_vote:", layout="centered")
 # Figures in metrics read like a scoreboard: monospaced, same width for every digit.
@@ -47,6 +56,40 @@ def bloc_names(blocs, code_filter=None):
 
 clean = load_clean()
 LAST_YEAR = int(clean["year"].max())
+
+@st.cache_data
+def load_tableau_pairs():
+    return pd.read_csv(ec.TABLEAU_FILE)
+
+
+# Names the Tableau file uses where they differ from COUNTRY_NAMES (Tableau's map names).
+TABLEAU_NAMES = {"ba": "Bosnia and Herzegovina", "cz": "Czech Republic"}
+
+
+def tableau_view(code, vote_type, year_from, year_to):
+    """Dashboard filters closest to the app's current selection: (receiver, vote type, period).
+
+    The dashboard only has a few fixed periods, so the closest one is used. If the country
+    has no data there, fall back to the whole period; returns None if it has none at all.
+    """
+    if vote_type == "combined":
+        if year_to <= 2003:
+            period = f"{FIRST_YEAR}-2003"
+        elif year_from >= 2004:
+            period = f"2004-{LAST_YEAR}"
+        else:
+            period = f"{FIRST_YEAR}-{LAST_YEAR}"
+    else:
+        period = f"{SPLIT_YEAR}-{LAST_YEAR}"
+    name = TABLEAU_NAMES.get(code, COUNTRY_NAMES[code])
+    tab = load_tableau_pairs()
+    available = set(zip(tab["vote_type"], tab["period"], tab["receiver"]))
+    if (vote_type, period, name) not in available:
+        vote_type, period = "combined", f"{FIRST_YEAR}-{LAST_YEAR}"
+    if (vote_type, period, name) not in available:
+        return None
+    return name, vote_type, period
+
 
 # ----------------------------------------------------------------------------
 # Introduction
@@ -188,6 +231,42 @@ st.caption(f"Based on {len(both):,} pairs of countries that met in at least 3 fi
 
 all_pairs = ec.pair_table(clean, "combined", FIRST_YEAR, LAST_YEAR, 5)
 close_share = (all_pairs["extra_points"].abs() < 2).mean()
+
+# ----------------------------------------------------------------------------
+# View 5 - Tableau map
+# ----------------------------------------------------------------------------
+st.header("5. On the map")
+st.markdown(
+    "The network and the matrix show *who* is connected, but not *where*. This Tableau dashboard puts the "
+    "same extra points on a map of Europe: every country is coloured by the extra points it gives to the "
+    "**receiving country**, red for more than everybody else and blue for fewer. The map follows the country "
+    "chosen in section 4 and the votes and period chosen in section 2; you can also change it with the "
+    "dashboard's own filters."
+)
+view = tableau_view(code, vote_type, year_from, year_to)
+if view is None:
+    st.info(f"{COUNTRY_NAMES[code]} is not in the map's data (it never received votes in a final in these "
+            "periods), so the map shows its own default selection.")
+    st.iframe(TABLEAU_EMBED, height=850)
+else:
+    receiver, map_vote, map_period = view
+    params = urlencode({"Receiver": receiver, "Period": map_period, "Vote Type": map_vote}, quote_via=quote)
+    st.iframe(f"{TABLEAU_EMBED}&{params}", height=850)
+    vote_names = {"combined": "combined result", "jury": "jury votes", "televote": "public votes"}
+    shown = f"Showing **{receiver}**, {vote_names[map_vote]}, {map_period}."
+    if (map_vote, map_period) != (vote_type, f"{year_from}-{year_to}"):
+        shown += (" The dashboard only has the periods 1975-2003, 2004-2023 and 1975-2023 (plus 2016-2023 for "
+                  "jury and public), so the closest one to your selection is used.")
+    st.caption(shown)
+st.caption(
+    "A map gives large countries more visual weight than small ones: Russia covers far more of the screen "
+    "than Cyprus even when it gives fewer extra points. For exact values, hover over a country, or use the "
+    "bars in section 4. "
+    f"Built in Tableau Public from `data/tableau_pairs.xlsx`. [Open it in Tableau Public]({TABLEAU_PAGE})."
+)
+if TABLEAU_IMAGE.exists():
+    with st.expander("Dashboard not loading? Static image"):
+        st.image(str(TABLEAU_IMAGE))
 
 # ----------------------------------------------------------------------------
 # Conclusion

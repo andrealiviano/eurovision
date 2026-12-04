@@ -1,0 +1,18 @@
+# Python environments: everyone creates their own with  pip install -r requirements.txt
+venv/
+.venv/
+
+# Files Python and Jupyter create automatically
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# System and editor files
+.DS_Store
+.Rhistory
+.vscode/
+.claude/
+
+# Tableau backup and temporary files (the .twbx workbook itself IS included)
+*.twbr
+~*.twb

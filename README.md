@@ -1,0 +1,95 @@
+# Eurovision: do countries vote for the song, or for their friends?
+
+Final project for the Data Visualisation course (LUISS, 2026): an explorable explanation
+built on the votes of every Eurovision Song Contest final from 1975 to 2023.
+
+**Group:** Giacomo Antonetti, Federico Davolos, Andrea Liviano D'Arcangelo, Jacopo Scaccianoce
+
+## Central question
+
+Do countries give their points to the best song, or to their neighbours and friends?
+We measure favouritism with **extra points**: the points one country gives to a song minus the
+average points the same song received from all the other countries that year.
+
+## How to run it
+
+You need Python 3.10 or newer.
+
+```bash
+cd <project folder>                 # the folder that contains app.py
+pip install -r requirements.txt      # adds streamlit, plotly and scipy to the lab libraries
+streamlit run app.py
+```
+
+The app opens in the browser at http://localhost:8501. It works offline: all the data is in `data/`.
+
+To rebuild the clean data from the raw file, run all cells of `01_data_cleaning.ipynb`.
+
+## What is in the folder
+
+| File | Content |
+|---|---|
+| `app.py` | The Streamlit app: text, controls and page layout |
+| `charts.py` | The charts, drawn with Plotly (hover and zoom) on a NetworkX layout |
+| `eurovision_core.py` | Data cleaning and analysis: extra points, network, Louvain blocs |
+| `01_data_cleaning.ipynb` | Every cleaning step, with checks, and the export for Tableau |
+| `data/raw/votes.csv` | Raw data as downloaded |
+| `data/votes_clean.csv` | Clean data used by the app |
+| `data/tableau_pairs.csv`, `data/tableau_pairs.xlsx` | Aggregated data for the Tableau view (use the .xlsx in Tableau) |
+| `Tableau eurovision.twbx` | Tableau workbook with the map dashboard (opens in Tableau Desktop or Tableau Public) |
+
+## Visualizations and interactions
+
+1. **Network of friendships** (NetworkX + Plotly): node-link diagram, coloured by the blocs
+   found with Louvain community detection.
+2. **Adjacency matrix** (Plotly heatmap): every pair of countries, ordered by bloc.
+3. **Country profile** (Plotly bars): who a country over-rewards and who over-rewards it;
+   jury against public for the same country.
+4. **Jury against public** (Plotly scatter): every pair of countries, 2016-2023.
+5. **Tableau dashboard** (`Tableau eurovision.twbx`): a map of who gives extra points to a chosen
+   country, with a top-10 bar chart; filters for receiving country, period and vote type.
+
+Interactions: choose the period, choose whose votes (combined, jury, public), set the arrow
+threshold, set the minimum number of contests, change the resolution of the bloc detection,
+select a country, compare jury and public.
+In every chart you can hover over a country, cell, bar or dot to read its exact numbers, and zoom in.
+
+## Data source
+
+Spijkervet, J. *The Eurovision Dataset*, release 2023.
+https://github.com/Spijkervet/eurovision-dataset (also on Zenodo: https://zenodo.org/records/10088892).
+The data was scraped by the dataset's author from https://eurovisionworld.com.
+File used: `votes.csv` (51,354 rows, contests 1957-2023).
+
+## Data transformations
+
+1. Keep grand finals only (37,506 rows).
+2. Keep 1975-2023, the years with the 1-8, 10, 12 points system (33,140 rows). 2020 was cancelled.
+3. Remove self-votes, which are always zero (32,031 rows).
+4. Remove the 2023 "Rest of the World" online vote (32,005 rows).
+5. From 2016, halve the combined points (jury + public) to keep a 0-12 scale; keep jury and
+   public points as separate vote types for 2016-2023.
+6. Add country names.
+7. Compute extra points = points given - average points given to the same song by the other voters.
+
+Result: 48 finals, 52 countries, 46,331 rows (32,005 combined, 7,163 jury, 7,163 public).
+
+## Limitations
+
+- Extra points describe a pattern, not its cause: shared language, diasporas, similar taste and
+  politics all look the same in the data.
+- Pairs of countries that met in few finals have noisy averages.
+- The voting rules changed several times between 1975 and 2023; jury and public can be separated
+  only from 2016.
+- Yugoslavia and Serbia & Montenegro are kept separate from their successor states.
+- The blocs depend on the Louvain resolution and on the period chosen.
+- The 2024 and 2025 contests are not in this release of the dataset.
+
+## Contributions
+
+| Member | Contribution |
+|---|---|
+| Giacomo Antonetti | _to fill in_ |
+| Federico Davolos | _to fill in_ |
+| Andrea Liviano D'Arcangelo | _to fill in_ |
+| Jacopo Scaccianoce | _to fill in_ |

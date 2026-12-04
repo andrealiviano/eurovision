@@ -6,6 +6,8 @@ layout and pandas prepares the data. Each function returns a Plotly figure.
 """
 import networkx as nx
 import numpy as np
+import pandas as pd
+import plotly.express as px
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 
@@ -190,6 +192,70 @@ def draw_network(G, blocs, pairs, threshold):
     fig.update_layout(legend=dict(orientation="h", x=0, y=-0.02, yanchor="top",
                                   itemclick=False, itemdoubleclick=False),
                       margin=dict(b=70), dragmode="pan")
+    return fig
+
+
+# --- View 1b: the blocs on the map ----------------------------------------------
+# Eurovision country codes -> three-letter ISO codes, which Plotly uses to find the shape
+# of each country (GeoVisualisation lab, "Maps without GeoJSON"). Yugoslavia and
+# Serbia & Montenegro no longer exist, so they have no shape; Australia is far outside
+# a map of Europe. These three are left out here and listed under the map instead.
+ISO3 = {
+    "ad": "AND", "al": "ALB", "am": "ARM", "at": "AUT", "az": "AZE", "ba": "BIH", "be": "BEL",
+    "bg": "BGR", "by": "BLR", "ch": "CHE", "cy": "CYP", "cz": "CZE", "de": "DEU", "dk": "DNK",
+    "ee": "EST", "es": "ESP", "fi": "FIN", "fr": "FRA", "gb": "GBR", "ge": "GEO", "gr": "GRC",
+    "hr": "HRV", "hu": "HUN", "ie": "IRL", "il": "ISR", "is": "ISL", "it": "ITA", "lt": "LTU",
+    "lu": "LUX", "lv": "LVA", "ma": "MAR", "mc": "MCO", "md": "MDA", "me": "MNE", "mk": "MKD",
+    "mt": "MLT", "nl": "NLD", "no": "NOR", "pl": "POL", "pt": "PRT", "ro": "ROU", "rs": "SRB",
+    "ru": "RUS", "se": "SWE", "si": "SVN", "sk": "SVK", "sm": "SMR", "tr": "TUR", "ua": "UKR",
+}
+
+
+def off_map(blocs):
+    """Names of the countries that belong to a bloc but cannot be drawn on the map."""
+    return sorted(COUNTRY_NAMES[code] for bloc in blocs for code in bloc if code not in ISO3)
+
+
+def draw_map(blocs):
+    """Choropleth map: every country takes the colour of its voting bloc.
+
+    Same technique as the GeoVisualisation lab: px.choropleth with Plotly's built-in
+    country shapes, a categorical colour, and update_geos to frame the map.
+    """
+    # One row per country: its ISO code (to find the shape), its name and its bloc.
+    rows = [{"iso": ISO3[code], "Country": COUNTRY_NAMES[code], "Bloc": _bloc_name(i)}
+            for i, bloc in enumerate(blocs) for code in sorted(bloc) if code in ISO3]
+    if not rows:
+        return _empty("No bloc to show on the map for this selection.")
+    df = pd.DataFrame(rows)
+    names = [_bloc_name(i) for i in range(len(blocs))]
+
+    fig = px.choropleth(
+        df,
+        locations="iso",                    # column with the three-letter ISO codes
+        color="Bloc",                       # a category, so each bloc gets one flat colour
+        hover_name="Country",               # title of the hover box
+        hover_data={"iso": False},          # do not repeat the ISO code in the hover box
+        category_orders={"Bloc": names},    # legend in the order Bloc 1, Bloc 2, ...
+        color_discrete_map={name: _bloc_color(i) for i, name in enumerate(names)},  # same colours as the network
+    )
+    # scope="europe" would drop Turkey, the Caucasus, Cyprus and Israel, which Plotly files
+    # under Asia. So we keep the world map and choose the frame by hand.
+    # The default projection (equirectangular) stretches northern countries sideways.
+    # "natural earth" keeps the shapes close to how Europe looks on an ordinary map.
+    fig.update_geos(
+        projection_type="natural earth", projection_rotation_lon=15,
+        lonaxis_range=[-25, 52], lataxis_range=[29, 72],
+        showland=True, landcolor=GRID,      # countries without a bloc stay light grey
+        showcountries=True, countrycolor="#ffffff",
+        showcoastlines=False, showframe=False, bgcolor=SURFACE, resolution=50,
+    )
+    fig.update_traces(marker_line_color="#ffffff", marker_line_width=0.8)
+    # Hover box: country name in bold, then its bloc (the trace name).
+    fig.for_each_trace(lambda t: t.update(hovertemplate="<b>%{hovertext}</b><br>" + t.name + "<extra></extra>"))
+    _base_layout(fig, "Countries coloured by voting bloc", 560)
+    fig.update_layout(legend=dict(title_text="", orientation="h", x=0, y=-0.02, yanchor="top"),
+                      margin=dict(b=50))
     return fig
 
 

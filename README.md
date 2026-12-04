@@ -21,7 +21,7 @@ pip install -r requirements.txt      # adds streamlit, plotly and scipy to the l
 streamlit run app.py
 ```
 
-The app opens in the browser at http://localhost:8501. It works offline: all the data is in `data/`.
+The app opens in the browser at http://localhost:8501. All the data is in `data/`, so the app works offline, except the two maps: Plotly downloads the country shapes for the map of the blocs, and the Tableau dashboard is loaded from Tableau Public.
 
 To rebuild the clean data from the raw file, run all cells of `01_data_cleaning.ipynb`.
 
@@ -42,11 +42,13 @@ To rebuild the clean data from the raw file, run all cells of `01_data_cleaning.
 
 1. **Network of friendships** (NetworkX + Plotly): node-link diagram, coloured by the blocs
    found with Louvain community detection.
-2. **Adjacency matrix** (Plotly heatmap): every pair of countries, ordered by bloc.
-3. **Country profile** (Plotly bars): who a country over-rewards and who over-rewards it;
+2. **Map of the blocs** (Plotly choropleth, as in the GeoVisualisation lab): every country coloured by
+   its bloc, to check by eye whether the blocs follow geography.
+3. **Adjacency matrix** (Plotly heatmap): every pair of countries, ordered by bloc.
+4. **Country profile** (Plotly bars): who a country over-rewards and who over-rewards it;
    jury against public for the same country.
-4. **Jury against public** (Plotly scatter): every pair of countries, 2016-2023.
-5. **Tableau dashboard** (`Tableau eurovision.twbx`): a map of who gives extra points to a chosen
+5. **Jury against public** (Plotly scatter): every pair of countries, 2016-2023.
+6. **Tableau dashboard** (`Tableau eurovision.twbx`): a map of who gives extra points to a chosen
    country, with a top-10 bar chart; filters for receiving country, period and vote type.
    Published on Tableau Public and embedded in the app (section 5):
    https://public.tableau.com/app/profile/andrea.liviano.d.arcangelo/viz/Eurovisionsfriendships/Dashboard1

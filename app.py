@@ -169,7 +169,22 @@ st.caption(
     f"{n_years} finals, {G.number_of_nodes()} countries, {G.number_of_edges()} arrows, "
     f"{mutual} mutual pairs. Bigger circles receive more extra points. Labels are country codes "
     "(IT = Italy, GB = United Kingdom, AU = Australia, AT = Austria).")
-st.table(bloc_names(blocs).set_index("Bloc"))
+st.subheader("The same blocs on the map")
+st.markdown(
+    "The network shows who favours whom, but its circles are placed by the layout, not by geography. "
+    "Here every country is painted with the colour of its bloc. If friendship follows the map, each "
+    "colour should form one compact patch. Most do. The exceptions are the interesting part: look "
+    "for a country whose colour does not match its neighbours."
+)
+show(charts.draw_map(blocs))
+missing = charts.off_map(blocs)
+st.caption(
+    "The map follows the period, vote type and bloc detail chosen above. "
+    + (f"Not drawn: {', '.join(missing)} (no longer exist, or outside this frame). " if missing else "")
+    + "Very small countries such as Malta, San Marino, Monaco and Andorra are hard to see: "
+    "the full list is below. The country shapes are downloaded by Plotly, so the map needs an internet connection.")
+with st.expander("Full list of countries in each bloc"):
+    st.table(bloc_names(blocs).set_index("Bloc"))
 st.markdown(
     "**Try it:** move the period to the years before 2004, when the semi-finals were introduced and many "
     "Eastern European countries joined, and compare with the years after. Then raise the arrow "

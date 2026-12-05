@@ -23,7 +23,7 @@ streamlit run app.py
 
 The app opens in the browser at http://localhost:8501. All the data is in `data/`, so the app works offline, except the two maps: Plotly downloads the country shapes for the map of the blocs, and the Tableau dashboard is loaded from Tableau Public.
 
-To rebuild the clean data from the raw file, run all cells of `01_data_cleaning.ipynb`.
+To rebuild the clean data from the raw files, run all cells of `01_data_cleaning.ipynb` (votes) and `02_migration_data.ipynb` (migration).
 
 ## What is in the folder
 
@@ -33,8 +33,11 @@ To rebuild the clean data from the raw file, run all cells of `01_data_cleaning.
 | `charts.py` | The charts, drawn with Plotly (hover and zoom) on a NetworkX layout |
 | `eurovision_core.py` | Data cleaning and analysis: extra points, network, Louvain blocs |
 | `01_data_cleaning.ipynb` | Every cleaning step, with checks, and the export for Tableau |
+| `02_migration_data.ipynb` | Prepares the United Nations migration data used in section 5 |
 | `data/raw/votes.csv` | Raw data as downloaded |
+| `data/raw/un_migrant_stock_2024.xlsx` | Raw United Nations migration file as downloaded |
 | `data/votes_clean.csv` | Clean data used by the app |
+| `data/migrants_2020.csv` | For every pair of countries, people born in one who live in the other (2020) |
 | `data/tableau_pairs.csv`, `data/tableau_pairs.xlsx` | Aggregated data for the Tableau view (use the .xlsx in Tableau) |
 | `Tableau eurovision.twbx` | Tableau workbook with the map dashboard (opens in Tableau Desktop or Tableau Public) |
 
@@ -48,9 +51,11 @@ To rebuild the clean data from the raw file, run all cells of `01_data_cleaning.
 4. **Country profile** (Plotly bars): who a country over-rewards and who over-rewards it;
    jury against public for the same country.
 5. **Jury against public** (Plotly scatter): every pair of countries, 2016-2023.
-6. **Tableau dashboard** (`Tableau eurovision.twbx`): a map of who gives extra points to a chosen
+6. **Votes and migration** (Plotly scatter, two panels): for every pair of countries, the number of
+   migrants against the extra points, for the public and for the jury.
+7. **Tableau dashboard** (`Tableau eurovision.twbx`): a map of who gives extra points to a chosen
    country, with a top-10 bar chart; filters for receiving country, period and vote type.
-   Published on Tableau Public and embedded in the app (section 5):
+   Published on Tableau Public and embedded in the app (section 6):
    https://public.tableau.com/app/profile/andrea.liviano.d.arcangelo/viz/Eurovisionsfriendships/Dashboard1
 
 Interactions: choose the period, choose whose votes (combined, jury, public), set the arrow
@@ -64,6 +69,11 @@ Spijkervet, J. *The Eurovision Dataset*, release 2023.
 https://github.com/Spijkervet/eurovision-dataset (also on Zenodo: https://zenodo.org/records/10088892).
 The data was scraped by the dataset's author from https://eurovisionworld.com.
 File used: `votes.csv` (51,354 rows, contests 1957-2023).
+
+Second dataset, for section 5: United Nations, Department of Economic and Social Affairs, Population
+Division (2024). *International Migrant Stock 2024*, file "Destination and origin".
+https://www.un.org/development/desa/pd/content/international-migrant-stock
+From it we keep the year 2020 and the pairs of Eurovision countries (1,492 pairs with a number).
 
 ## Data transformations
 

@@ -432,3 +432,50 @@ def draw_jury_vs_public_scatter(jury_pairs, tele_pairs, highlight=None, n_labels
     _base_layout(fig, "Every pair of countries that met in 3+ finals, 2016-2023", 680)
     fig.update_layout(legend=dict(orientation="h", x=0, y=-0.14))
     return fig
+
+
+# --- View 5: do the votes follow migration? ---------------------------------------
+def draw_migration_scatter(tele_mig, jury_mig, code=None):
+    """Every pair of countries: migrants from the receiver living in the giver (x, log scale)
+    against the extra points (y). Left panel: the public. Right panel: the jury.
+
+    The votes given by the country chosen in the app (`code`) are drawn in black, the rest in
+    grey (grey for context, ink for the story). The same pairs appear in both panels, so the eye
+    can follow them from the public to the jury.
+    """
+    fig = make_subplots(rows=1, cols=2, shared_yaxes=True, horizontal_spacing=0.04,
+                        subplot_titles=("<b>The public</b>: more migrants, more points",
+                                        "<b>The jury</b>: almost no relation"))
+    for col, d in enumerate([tele_mig, jury_mig], start=1):
+        hover = [f"<b>{COUNTRY_NAMES[a]} → {COUNTRY_NAMES[b]}</b><br>"
+                 f"{m:,} people born in {COUNTRY_NAMES[b]} live in {COUNTRY_NAMES[a]}<br>Extra points: {signed(e)}"
+                 for a, b, m, e in zip(d["from_id"], d["to_id"], d["migrants"], d["extra_points"])]
+        fig.add_trace(go.Scatter(x=d["migrants"], y=d["extra_points"], mode="markers", showlegend=False,
+                                 marker=dict(size=6, color=MUTED, opacity=0.35, line=dict(width=0)),
+                                 hovertext=hover, hovertemplate="%{hovertext}<extra></extra>"), row=1, col=col)
+        # Trend: a straight line fitted on the logarithm of the number of migrants.
+        slope, intercept = np.polyfit(np.log10(d["migrants"]), d["extra_points"], 1)
+        xs = np.array([d["migrants"].min(), d["migrants"].max()])
+        fig.add_trace(go.Scatter(x=xs, y=slope * np.log10(xs) + intercept, mode="lines", showlegend=False,
+                                 line=dict(color=INK_SOFT, width=2, dash="dash"), hoverinfo="skip"), row=1, col=col)
+        if code is not None:
+            mask = d["from_id"] == code
+            fig.add_trace(go.Scatter(x=d.loc[mask, "migrants"], y=d.loc[mask, "extra_points"], mode="markers",
+                                     name=f"Votes given by {COUNTRY_NAMES[code]}", showlegend=(col == 1),
+                                     marker=dict(size=10, color=INK, line=dict(color=SURFACE, width=1.5)),
+                                     hovertext=[h for h, m in zip(hover, mask) if m],
+                                     hovertemplate="%{hovertext}<extra></extra>"), row=1, col=col)
+        fig.update_xaxes(type="log", range=[0, 6.7], tickvals=[1, 10, 100, 1000, 10_000, 100_000, 1_000_000],
+                         ticktext=["1", "10", "100", "1k", "10k", "100k", "1M"],
+                         tickfont=dict(family=MONO, size=11, color=INK_SOFT),
+                         showgrid=False, showline=True, linecolor=LINE, row=1, col=col,
+                         title="People born in the receiving country<br>who live in the giving country (2020)")
+    fig.update_yaxes(range=[-5, 13], showgrid=False, zeroline=True, zerolinecolor=GRID, showline=True,
+                     linecolor=LINE, **_signed_ticks(-4, 12, 2))
+    fig.update_yaxes(title="Extra points given", row=1, col=1)
+    fig.update_annotations(selector=dict(yref="paper"), font=dict(size=13, color=INK), x=0, xanchor="left")
+    fig.layout.annotations[1].update(x=0.52)
+    _base_layout(fig, "Every pair of countries that met in 3+ finals, 2016-2023", 560)
+    fig.update_layout(height=600, margin=dict(t=90, b=90),
+                      legend=dict(orientation="h", x=0, y=-0.27, yanchor="top", itemclick=False, itemdoubleclick=False))
+    return fig

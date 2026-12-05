@@ -261,12 +261,13 @@ st.markdown(
     "including people who moved from another country and vote for the place they come from. To check it we "
     "add a second dataset, the United Nations *International Migrant Stock*: for every pair of countries, "
     "how many people born in one live in the other. Every dot is a pair of countries. The further right, the "
-    "larger the community from the receiving country that lives in the giving country."
+    "larger the community from the receiving country that lives in the giving country. The votes given by "
+    "the country chosen in section 4 are highlighted in black."
 )
 migrants = load_migrants()
 tele_mig = tele.merge(migrants, on=["from_id", "to_id"])
 jury_mig = jury.merge(migrants, on=["from_id", "to_id"])
-show(charts.draw_migration_scatter(tele_mig, jury_mig))
+show(charts.draw_migration_scatter(tele_mig, jury_mig, code))
 
 # Group the pairs by the size of the migrant community (pd.cut makes the four groups).
 sizes = ["Under 1,000", "1,000 to 10,000", "10,000 to 100,000", "Over 100,000"]
@@ -294,6 +295,8 @@ st.caption(
     f"{LAST_YEAR} and have a number in the UN file. Rank correlation (Spearman) between migrants and extra points: "
     f"{corr_t:.2f} for the public, {corr_j:.2f} for the jury (0 = no relation, 1 = perfect). "
     "The horizontal axis is logarithmic: every step is ten times the one before. "
+    f"Black dots: the votes given by {COUNTRY_NAMES[code]}, the country chosen in section 4; hover any dot "
+    "to see its pair. "
     "**Limits.** This is a tendency, not a rule: migration explains part of the public's favouritism, not all "
     "of it. The televote is anonymous, so we cannot see who votes: the data is consistent with migrants voting "
     "for their country of birth, it does not prove it. The UN counts people by country of birth, so children of "

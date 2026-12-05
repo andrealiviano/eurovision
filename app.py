@@ -343,6 +343,47 @@ if TABLEAU_IMAGE.exists():
         st.image(str(TABLEAU_IMAGE))
 
 # ----------------------------------------------------------------------------
+# View 7 - Two stories
+# ----------------------------------------------------------------------------
+st.header("7. Two stories the blocs do not tell")
+st.markdown(
+    "The page so far is about friends. Two cases do not fit: a pair of countries that never vote for each "
+    "other, and a year when everybody voted for the same country."
+)
+show(charts.draw_stories(clean))
+
+# The numbers quoted in the two comments are computed here from the clean data.
+enemy = clean[(clean["vote_type"] == "combined") & (((clean["from_id"] == "am") & (clean["to_id"] == "az"))
+                                                    | ((clean["from_id"] == "az") & (clean["to_id"] == "am")))]
+am_az = enemy[enemy["from_id"] == "am"]["extra_points"].mean()
+az_am = enemy[enemy["from_id"] == "az"]["extra_points"].mean()
+ua_tele = clean[(clean["to_id"] == "ua") & (clean["year"] == 2022) & (clean["vote_type"] == "televote")]
+ua_jury = clean[(clean["to_id"] == "ua") & (clean["year"] == 2022) & (clean["vote_type"] == "jury")]
+
+left, right = st.columns(2, gap="large")
+left.markdown(
+    f"**The enemies.** Armenia and Azerbaijan have been in conflict over Nagorno-Karabakh for decades. Between "
+    f"{enemy['year'].min()} and {enemy['year'].max()} they could vote for each other {len(enemy)} times in a final: "
+    f"{int((enemy['points'] == 0).sum())} times they gave zero points, once a single point (Armenia, 2009). "
+    f"The other countries gave the same songs {enemy['expected_points'].mean():.1f} points on average. So the "
+    f"extra points are negative: `{signed(am_az)}` from Armenia, `{signed(az_am)}` from Azerbaijan. It is "
+    "friendship in reverse: the rest of this page shows who votes for whom, this shows who never does."
+)
+right.markdown(
+    f"**What our measure cannot see.** In 2022, three months after the Russian invasion, the public of "
+    f"{len(ua_tele)} countries gave Ukraine {ua_tele['points'].mean():.1f} points out of 12 on average: "
+    f"{int((ua_tele['points'] == 12).sum())} gave the maximum and none fewer than {ua_tele['points'].min():g}. "
+    f"The juries gave {ua_jury['points'].mean():.1f}. But extra points are *what you give minus what the "
+    "others give*. When everybody gives 12, nobody gives more than the others: even a country that gave "
+    f"12 shows only `{signed(ua_tele['extra_points'].max())}` extra points. The largest sympathy vote in our data is "
+    "invisible to our method. It sees the favouritism of one country, not of all countries together."
+)
+st.caption(
+    "Left: combined points (from 2016, jury and public averaged). Right: jury and public points, published "
+    "separately since 2016; this is the highest average public score of the period."
+)
+
+# ----------------------------------------------------------------------------
 # Conclusion
 # ----------------------------------------------------------------------------
 st.header("What we learned")
@@ -384,6 +425,8 @@ where they were born. Pairs with no number in the UN file are left out.
 **Limitations.**
 - Extra points show a pattern, not its cause: shared language, diaspora communities, similar musical taste
   and politics would all look the same in this data.
+- Extra points compare one country with the others, so a vote shared by everybody leaves no trace:
+  see Ukraine 2022 in section 7.
 - Countries that met only a few times have noisy averages; the "minimum contests together" slider controls this.
 - The voting rules changed several times (juries only, televote only, 50/50), so long periods mix
   different systems. Jury and public can be separated only from {SPLIT_YEAR}.

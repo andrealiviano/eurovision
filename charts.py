@@ -479,3 +479,62 @@ def draw_migration_scatter(tele_mig, jury_mig, code=None):
     fig.update_layout(height=600, margin=dict(t=90, b=90),
                       legend=dict(orientation="h", x=0, y=-0.27, yanchor="top", itemclick=False, itemdoubleclick=False))
     return fig
+
+
+# --- View 7: two stories the blocs do not tell -------------------------------------
+ENEMY_COLOR = "#c0392b"          # the red end of the diverging scale: fewer points than expected
+
+
+def draw_stories(clean, enemies=("am", "az"), receiver="ua", year=2022):
+    """Two dot plots side by side, one row per vote, a line joining the two dots of each row.
+
+    Left: every final where the two `enemies` could vote for each other. Red dot: the points
+    one gave the other. Grey dot: the average points the same song got from the other countries.
+    Right: the points every country gave to `receiver` in `year`. Black: the public. Grey: the jury.
+    """
+    a, b = enemies
+    d = clean[(clean["vote_type"] == "combined")
+              & (((clean["from_id"] == a) & (clean["to_id"] == b)) | ((clean["from_id"] == b) & (clean["to_id"] == a)))]
+    d = d.sort_values(["year", "from_id"], ascending=False)           # Plotly draws the first row at the bottom
+    rows = [f"{COUNTRY_NAMES[f]} {y}" for f, y in zip(d["from_id"], d["year"])]
+
+    u = clean[(clean["to_id"] == receiver) & (clean["year"] == year)]
+    u = u.pivot(index="from_id", columns="vote_type", values="points").sort_values(["televote", "jury"])
+    names = [COUNTRY_NAMES[code] for code in u.index]
+
+    fig = make_subplots(rows=1, cols=2, horizontal_spacing=0.24, subplot_titles=(
+        f"<b>The enemies</b>: {COUNTRY_NAMES[a]} and {COUNTRY_NAMES[b]}",
+        f"<b>{COUNTRY_NAMES[receiver]} {year}</b>: public and jury"))
+    # The grey lines that join the two dots of every row.
+    for col, labels, left, right in [(1, rows, d["points"], d["expected_points"]), (2, names, u["jury"], u["televote"])]:
+        for label, x0, x1 in zip(labels, left, right):
+            fig.add_trace(go.Scatter(x=[x0, x1], y=[label, label], mode="lines", showlegend=False, hoverinfo="skip",
+                                     line=dict(color=GRID, width=2)), row=1, col=col)
+    dot = lambda x, y, name, color, size, hover, col: fig.add_trace(
+        go.Scatter(x=x, y=y, mode="markers", name=name, marker=dict(size=size, color=color),
+                   hovertext=hover, hovertemplate="%{hovertext}<extra></extra>"), row=1, col=col)
+    who = [f"<b>{COUNTRY_NAMES[f]} → {COUNTRY_NAMES[t]}, {y}</b>" for f, t, y in zip(d["from_id"], d["to_id"], d["year"])]
+    dot(d["expected_points"], rows, "Average points from the other countries", MUTED, 8,
+        [f"{w}<br>The other countries gave this song {e:.1f} points on average" for w, e in zip(who, d["expected_points"])], 1)
+    dot(d["points"], rows, "Points given to the enemy", ENEMY_COLOR, 10,
+        [f"{w}<br>Points given: {p:g}" for w, p in zip(who, d["points"])], 1)
+    dot(u["jury"], names, "Jury", JURY_COLOR, 8,
+        [f"<b>{n}</b><br>Jury: {j:g} points<br>Public: {t:g} points" for n, j, t in zip(names, u["jury"], u["televote"])], 2)
+    dot(u["televote"], names, "Public", TELE_COLOR, 9,
+        [f"<b>{n}</b><br>Public: {t:g} points<br>Jury: {j:g} points" for n, j, t in zip(names, u["jury"], u["televote"])], 2)
+
+    points_axis = dict(showgrid=True, gridcolor=GRID, zeroline=False, showline=True, linecolor=LINE,
+                       tickfont=dict(family=MONO, size=11, color=INK_SOFT))
+    fig.update_xaxes(title="Points (0-12)", range=[-0.5, 7.5], dtick=1, row=1, col=1, **points_axis)
+    fig.update_xaxes(title=f"Points given to {COUNTRY_NAMES[receiver]} (0-12)", range=[-0.7, 12.7], dtick=2,
+                     row=1, col=2, **points_axis)
+    fig.update_yaxes(showgrid=False, tickfont=dict(size=10, color=INK_SOFT), ticks="")
+    fig.update_yaxes(range=[-0.8, len(rows) - 0.2], row=1, col=1)
+    fig.update_yaxes(range=[-0.8, len(names) - 0.2], row=1, col=2)
+    fig.update_annotations(font=dict(size=13, color=INK), xanchor="left")
+    fig.layout.annotations[0].update(x=0)
+    fig.layout.annotations[1].update(x=0.62)
+    _base_layout(fig, "One row per vote: the line joins the two dots", 820)
+    fig.update_layout(margin=dict(t=90, b=90),
+                      legend=dict(orientation="h", x=0, y=-0.1, yanchor="top", itemclick=False, itemdoubleclick=False))
+    return fig

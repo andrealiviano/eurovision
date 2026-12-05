@@ -57,6 +57,8 @@ To rebuild the clean data from the raw files, run all cells of `01_data_cleaning
    country, with a top-10 bar chart; filters for receiving country, period and vote type.
    Published on Tableau Public and embedded in the app (section 6):
    https://public.tableau.com/app/profile/andrea.liviano.d.arcangelo/viz/Eurovisionsfriendships/Dashboard1
+8. **Two stories** (Plotly dot plots, two panels): Armenia and Azerbaijan, who never vote for each
+   other, and Ukraine 2022, a vote shared by everybody that extra points cannot see.
 
 Interactions: choose the period, choose whose votes (combined, jury, public), set the arrow
 threshold, set the minimum number of contests, change the resolution of the bloc detection,

@@ -103,9 +103,12 @@ Result: 48 finals, 52 countries, 46,331 rows (32,005 combined, 7,163 jury, 7,163
 
 ## Contributions
 
-| Member | Contribution |
-|---|---|
-| Giacomo Antonetti | _to fill in_ |
-| Federico Davolos | _to fill in_ |
-| Andrea Liviano D'Arcangelo | _to fill in_ |
-| Jacopo Scaccianoce | _to fill in_ |
+
+| Member | Part | What it covers |
+|---|---|---|
+| Federico Davolos | Data and measure | Eurovision dataset, cleaning (`01_data_cleaning.ipynb`), the "extra points" measure and the checks on the clean data |
+| Giacomo Antonetti | Network analysis | Friendship network, Louvain voting blocs, adjacency matrix, country profile and jury vs public charts |
+| Jacopo Scaccianoce | Geography and migration | Map of the voting blocs, UN migration data (`02_migration_data.ipynb`) and section 5, the two stories of section 7 |
+| Andrea Liviano D'Arcangelo | App and Tableau | Streamlit app structure and design, Tableau dashboard and its embedding, GitHub repository and online deployment |
+
+All members chose the question together and reviewed every section together.
